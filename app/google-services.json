@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "223940266612",
+    "project_id": "kurankursapp",
+    "storage_bucket": "kurankursapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:223940266612:android:7a6ea0dc938afe4627df21",
+        "android_client_info": {
+          "package_name": "com.example.kurankursapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBGphp_txJUkSYDzuQZ1v4IT2jAJT6pFzc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
