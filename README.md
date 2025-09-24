@@ -78,16 +78,13 @@ gradlew.bat assembleDebug
 - Dua veya cüz tamamlandığında veliye FCM bildirimi gönderilebilir.
 
 ## Ekran Görüntüleri
-
-> Not: Aşağıdaki görseller için `assets/` klasörünü kullanabilirsiniz. Dosya adlarınıza göre yolları güncelleyin.
-
 | Dashboard | Öğrenci Listesi | Yoklama |
 |---|---|---|
-| ![Dashboard](assets/screenshot-dashboard.png) | ![Öğrenci Listesi](assets/screenshot-students.png) | ![Yoklama](assets/screenshot-attendance.png) |
+| ![Dashboard](assets/DashboardScreen.png) | ![Öğrenci Listesi](assets/StudentListScreen.png) | ![Yoklama](assets/AttendanceScreen.png) |
 
 | İstatistikler | Öğrenci Ekle |
 |---|---|
-| ![İstatistikler](assets/screenshot-stats.png) | ![Öğrenci Ekle](assets/screenshot-add-student.png) |
+| ![İstatistikler](assets/StatisticsScreen.png) | ![Öğrenci Ekle](assets/AddStudentScreen.png) |
 
 ## Notlar
 - Firestore offline cache açıktır; internet yokken yapılan değişiklikler bağlantı gelince senkronize edilir.
@@ -140,11 +137,18 @@ Başlıca bağımlılıklar (`app/build.gradle.kts`):
 
 ```mermaid
 flowchart TD
-    A[UI (Jetpack Compose)] --> B[ViewModel (Coroutines/Flow)]
-    B --> C[Repository]
-    C -->|Çevrimiçi| D[Firebase Firestore/Storage/FCM]
-    C -->|Yerel Önbellek| E[Room]
-    D -->|Dinleyiciler| F[FirestoreSyncService]
+    A[UI (Jetpack Compose)]
+    B[ViewModel (Coroutines/Flow)]
+    C[Repository]
+    D[Firebase: Firestore / Storage / FCM]
+    E[Room]
+    F[FirestoreSyncService]
+
+    A --> B
+    B --> C
+    C -->|Online| D
+    C -->|Cache| E
+    D -->|Listeners| F
     F --> E
     E --> B
 ```
