@@ -15,7 +15,7 @@ import com.example.kurankursapp.data.entity.*
         ReadingProgress::class,
         Attendance::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

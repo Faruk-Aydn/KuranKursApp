@@ -9,6 +9,9 @@ interface StudentDao {
     @Query("SELECT * FROM students ORDER BY name ASC")
     fun getAll(): Flow<List<Student>>
 
+    @Query("SELECT * FROM students ORDER BY name ASC")
+    suspend fun getAllOnce(): List<Student>
+
     @Query("SELECT * FROM students WHERE id = :id")
     suspend fun getById(id: Long): Student?
 

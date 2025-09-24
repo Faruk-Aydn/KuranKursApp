@@ -51,6 +51,8 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
+    // Compose Material Icons (extended set: People, PersonAdd, Insights, EventAvailable vs.)
+    implementation("androidx.compose.material:material-icons-extended")
     // Navigation for Compose
     implementation(libs.androidx.navigation.compose)
     // ViewModel integration with Compose
@@ -58,6 +60,7 @@ dependencies {
     // Room
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
+    implementation(libs.play.services.games)
     ksp(libs.androidx.room.compiler)
     // DataStore (Preferences)
     implementation(libs.androidx.datastore.preferences)

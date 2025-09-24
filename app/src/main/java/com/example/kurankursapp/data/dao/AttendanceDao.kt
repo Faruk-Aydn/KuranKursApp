@@ -12,6 +12,9 @@ interface AttendanceDao {
     @Query("SELECT * FROM attendance ORDER BY date DESC")
     fun getAll(): Flow<List<Attendance>>
 
+    @Query("SELECT * FROM attendance WHERE studentId = :studentId AND date BETWEEN :dayStart AND :dayEnd LIMIT 1")
+    suspend fun findByStudentOnDay(studentId: Long, dayStart: Long, dayEnd: Long): Attendance?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(item: Attendance): Long
 

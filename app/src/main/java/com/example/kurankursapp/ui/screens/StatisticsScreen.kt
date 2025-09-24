@@ -1,212 +1,303 @@
 package com.example.kurankursapp.ui.screens
 
+import android.content.ActivityNotFoundException
 import android.content.Context
-import android.graphics.pdf.PdfDocument
-import android.os.Environment
 import android.content.Intent
-import androidx.core.content.FileProvider
+import android.graphics.pdf.PdfDocument
 import android.net.Uri
+import android.os.Environment
+import androidx.compose.animation.*
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import com.example.kurankursapp.data.entity.Student
-import com.example.kurankursapp.ui.viewmodel.TrackerViewModel
 import com.example.kurankursapp.ui.common.DuaCatalog
+import com.example.kurankursapp.ui.viewmodel.TrackerViewModel
+import com.example.kurankursapp.util.ImageUtils
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@Composable
-private fun ProgressBar(progress: Float, modifier: Modifier = Modifier, height: Int = 8) {
-    val p = progress.coerceIn(0f, 1f)
-    val trackColor = MaterialTheme.colorScheme.surfaceVariant
-    val indicatorColor = MaterialTheme.colorScheme.primary
-    Box(
-        modifier
-            .height(height.dp)
-            .clip(RoundedCornerShape(50))
-            .background(trackColor)
-    ) {
-        Box(
-            Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(p)
-                .background(indicatorColor)
-        )
-    }
-}
-
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
 fun StatisticsScreen(
     students: List<Student>,
     trackerVm: TrackerViewModel,
     onBack: () -> Unit
 ) {
-    val context = LocalContext.current
     var selectedId by remember { mutableStateOf<Long?>(null) }
+    val selectedStudent = remember(selectedId, students) {
+        students.find { it.id == selectedId }
+    }
 
-    val selected = students.find { it.id == selectedId }
-
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextButton(onClick = {
-                if (selectedId != null) selectedId = null else onBack()
-            }) { Text("Geri") }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = if (selected == null) "İstatistikler" else "${selected.name} — İstatistik",
-                style = MaterialTheme.typography.titleLarge
-            )
-            Spacer(Modifier.weight(1f))
-        }
-
-        if (selected == null) {
-            // Öğrenci listesi
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(students, key = { it.id }) { s ->
-                    Card(Modifier
-                        .fillMaxWidth()
-                        .clickable { selectedId = s.id }
-                        .padding(4.dp)
-                    ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(s.name, style = MaterialTheme.typography.titleMedium)
-                            Text("Sınıf: ${s.clazz}", style = MaterialTheme.typography.bodySmall)
-                        }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(if (selectedStudent == null) "İstatistikler" else selectedStudent.name) },
+                navigationIcon = {
+                    IconButton(onClick = {
+                        if (selectedId != null) selectedId = null else onBack()
+                    }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
                     }
                 }
+            )
+        }
+    ) { padding ->
+        // YENİ: Liste ve detay arasında animasyonlu geçiş
+        AnimatedContent(
+            targetState = selectedId,
+            modifier = Modifier.padding(padding),
+            transitionSpec = {
+                if (targetState != null) { // Listeden detaya geçiş
+                    slideInHorizontally { width -> width } + fadeIn() togetherWith
+                            slideOutHorizontally { width -> -width } + fadeOut()
+                } else { // Detaydan listeye geçiş
+                    slideInHorizontally { width -> -width } + fadeIn() togetherWith
+                            slideOutHorizontally { width -> width } + fadeOut()
+                }
             }
-        } else {
-            // Seçili öğrenci detay istatistik
-            val duas = trackerVm.duaList(selected.id).collectAsState().value
-            val juz = trackerVm.juzList(selected.id).collectAsState().value
-            val readings = trackerVm.readingList(selected.id).collectAsState().value
-            val attendance = trackerVm.attendanceList(selected.id).collectAsState().value
-
-            // Katalog: 21 sabit dua ismine göre learned sayısı
-            val duaMap = duas.associateBy { it.duaName }
-            val duaLearned = DuaCatalog.DUAS.count { name -> duaMap[name]?.learned == true }
-            val duaTotal = DuaCatalog.DUAS.size
-            val juzCompleted = juz.count { it.completed }
-            val readingTotalPages = readings.sumOf { it.targetPages }
-            val attendancePresent = attendance.count { it.present }
-            val attendanceTotal = attendance.size
-
-            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Dua ilerleme
-                val duaRatio = if (duaTotal > 0) duaLearned / duaTotal.toFloat() else 0f
-                Text("Dua: $duaLearned / $duaTotal (${"%.0f".format(duaRatio * 100)}%)")
-                ProgressBar(progress = duaRatio, modifier = Modifier.fillMaxWidth())
-
-                // Cüz ilerleme (30 üzerinden)
-                val juzTotal = 30
-                val juzRatio = juzCompleted / juzTotal.toFloat()
-                Text("Cüz: $juzCompleted / $juzTotal (${"%.0f".format(juzRatio * 100)}%)")
-                ProgressBar(progress = juzRatio, modifier = Modifier.fillMaxWidth())
-
-                // Okuma ilerleme (604 sayfa üzerinden)
-                val lastPage = readings.maxOfOrNull { it.targetPages } ?: 0
-                val readTotal = 604
-                val readClamped = lastPage.coerceIn(0, readTotal)
-                val readRatio = readClamped / readTotal.toFloat()
-                Text("Okuma: $readClamped / $readTotal (${"%.0f".format(readRatio * 100)}%)")
-                ProgressBar(progress = readRatio, modifier = Modifier.fillMaxWidth())
-
-                // Yoklama özet
-                Text("Yoklama: Var $attendancePresent / Toplam $attendanceTotal")
-
-                Spacer(Modifier.height(8.dp))
-                Button(onClick = { exportPdfSingle(context, selected, trackerVm) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("PDF Olarak İndir")
+        ) { targetId ->
+            if (targetId == null) {
+                // Öğrenci listesi
+                StudentListForStats(students = students, onStudentClick = { selectedId = it })
+            } else {
+                // Seçili öğrenci detay istatistikleri
+                selectedStudent?.let {
+                    StudentStatsDetail(student = it, trackerVm = trackerVm)
                 }
             }
         }
     }
 }
 
+@Composable
+private fun StudentListForStats(students: List<Student>, onStudentClick: (Long) -> Unit) {
+    if (students.isEmpty()) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(Icons.Outlined.QueryStats, contentDescription = null, modifier = Modifier.size(64.dp))
+            Spacer(Modifier.height(16.dp))
+            Text("İstatistik görüntülenecek öğrenci bulunmuyor.")
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(students, key = { it.id }) { student ->
+                // YENİ: Diğer ekranlarla tutarlı liste elemanı tasarımı
+                ListItem(
+                    modifier = Modifier
+                        .clip(MaterialTheme.shapes.large)
+                        .clickable { onStudentClick(student.id) },
+                    headlineContent = { Text(student.name, fontWeight = FontWeight.Medium) },
+                    supportingContent = { Text("Sınıf: ${student.clazz}") },
+                    leadingContent = {
+                        val bmp = remember(student.photoBase64) {
+                            student.photoBase64?.let { ImageUtils.base64ToBitmap(it) }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (bmp != null) {
+                                Image(bitmap = bmp.asImageBitmap(), contentDescription = "avatar", modifier = Modifier.fillMaxSize())
+                            } else {
+                                Icon(Icons.Outlined.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudentStatsDetail(student: Student, trackerVm: TrackerViewModel) {
+    val context = LocalContext.current
+    val duas by trackerVm.duaList(student.id).collectAsState(initial = emptyList())
+    val juz by trackerVm.juzList(student.id).collectAsState(initial = emptyList())
+    val readings by trackerVm.readingList(student.id).collectAsState(initial = emptyList())
+    val attendance by trackerVm.attendanceList(student.id).collectAsState(initial = emptyList())
+
+    val duaLearned = DuaCatalog.DUAS.count { name -> duas.any { it.duaName == name && it.learned } }
+    val duaTotal = DuaCatalog.DUAS.size
+    val juzCompleted = juz.count { it.completed }
+    val lastPage = readings.maxOfOrNull { it.targetPages } ?: 0
+    val attendancePresent = attendance.count { it.present }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Eğitim İlerlemesi", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(16.dp))
+                    // YENİ: İstatistiklerin Grid içinde gösterimi
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 140.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.heightIn(max= 400.dp) // Grid'in yüksekliğini ayarla
+                    ) {
+                        item {
+                            StatIndicator(
+                                icon = Icons.Outlined.Book,
+                                title = "Dua Ezberi",
+                                progress = if (duaTotal > 0) duaLearned / duaTotal.toFloat() else 0f,
+                                progressText = "$duaLearned / $duaTotal"
+                            )
+                        }
+                        item {
+                            StatIndicator(
+                                icon = Icons.Outlined.Bookmark,
+                                title = "Cüz Tamamlama",
+                                progress = juzCompleted / 30f,
+                                progressText = "$juzCompleted / 30"
+                            )
+                        }
+                        item {
+                            StatIndicator(
+                                icon = Icons.Outlined.MenuBook,
+                                title = "Okuma İlerlemesi",
+                                progress = lastPage / 604f,
+                                progressText = "$lastPage / 604"
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Devamlılık", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(16.dp))
+                    StatIndicator(
+                        icon = Icons.Outlined.CoPresent,
+                        title = "Derse Katılım",
+                        progress = if (attendance.isNotEmpty()) attendancePresent / attendance.size.toFloat() else 0f,
+                        progressText = "$attendancePresent / ${attendance.size} gün"
+                    )
+                }
+            }
+        }
+        item {
+            Button(
+                onClick = { exportPdfSingle(context, student, trackerVm) },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            ) {
+                Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                Text("Raporu PDF Olarak İndir")
+            }
+        }
+    }
+}
+
+// YENİ: Her bir istatistiği gösteren modern bileşen
+@Composable
+private fun StatIndicator(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    progress: Float,
+    progressText: String
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(100.dp)) {
+            CircularProgressIndicator(
+                progress = { progress.coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxSize(),
+                strokeWidth = 8.dp,
+                strokeCap = StrokeCap.Round,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+            Text(
+                text = "${(progress * 100).toInt()}%",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(4.dp))
+        Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        Text(progressText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+// Not: Bu fonksiyonun ViewModel veya ayrı bir Repository/Manager sınıfına taşınması
+// en iyi mimari yaklaşımdır. Composable içinde dosya işlemleri yapmak önerilmez.
 private fun exportPdfSingle(context: Context, student: Student, trackerVm: TrackerViewModel) {
     try {
         val doc = PdfDocument()
-        val pageWidth = 595 // A4 width (72dpi * 8.27in)
-        val pageHeight = 842 // A4 height (72dpi * 11.69in)
-        val paint = android.graphics.Paint().apply {
-            isAntiAlias = true
-            textSize = 12f
-        }
-        val titlePaint = android.graphics.Paint().apply {
-            isAntiAlias = true
-            textSize = 16f
-            isFakeBoldText = true
-        }
+        val pageWidth = 595
+        val pageHeight = 842
+        val paint = android.graphics.Paint().apply { isAntiAlias = true; textSize = 12f }
+        val titlePaint = android.graphics.Paint().apply { isAntiAlias = true; textSize = 16f; isFakeBoldText = true }
 
         var y = 40
-        var pageNumber = 1
-        var page = doc.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create())
+        var page = doc.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create())
         var canvas = page.canvas
 
-        fun newPage() {
-            doc.finishPage(page)
-            pageNumber++
-            page = doc.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create())
-            canvas = page.canvas
-            y = 40
-        }
+        canvas.drawText("Öğrenci Gelişim Raporu", 40f, y.toFloat(), titlePaint); y += 30
+        canvas.drawText("Öğrenci: ${student.name}", 40f, y.toFloat(), paint); y += 18
+        canvas.drawText("Sınıf: ${student.clazz}", 40f, y.toFloat(), paint); y += 18
+        canvas.drawText("Rapor Tarihi: ${SimpleDateFormat("d MMMM yyyy", Locale("tr")).format(Date())}", 40f, y.toFloat(), paint); y += 30
 
-        canvas.drawText("KuranKursApp - Öğrenci İstatistik Raporu", 40f, y.toFloat(), titlePaint)
-        y += 24
+        val duas = trackerVm.duaList(student.id).value
+        val juz = trackerVm.juzList(student.id).value
+        val readings = trackerVm.readingList(student.id).value
+        val attendance = trackerVm.attendanceList(student.id).value
 
-        val s = student
-        val duas = trackerVm.duaList(s.id).value
-        val juz = trackerVm.juzList(s.id).value
-        val readings = trackerVm.readingList(s.id).value
-        val attendance = trackerVm.attendanceList(s.id).value
-
-        // Katalog: 21 sabit dua ismine göre learned sayısı
-        val duaMap = duas.associateBy { it.duaName }
-        val duaLearned = DuaCatalog.DUAS.count { name -> duaMap[name]?.learned == true }
-        val duaTotal = DuaCatalog.DUAS.size
+        val duaLearned = DuaCatalog.DUAS.count { name -> duas.any { it.duaName == name && it.learned } }
         val juzCompleted = juz.count { it.completed }
-        val readingTotalPages = readings.sumOf { it.targetPages }
+        val lastPage = readings.maxOfOrNull { it.targetPages } ?: 0
         val attendancePresent = attendance.count { it.present }
-        val attendanceTotal = attendance.size
 
         val lines = listOf(
-            "Öğrenci: ${s.name}",
-            "Dua: $duaLearned / $duaTotal",
-            "Cüz: $juzCompleted / 30",
-            "Okuma: $readingTotalPages sayfa",
-            "Yoklama: Var $attendancePresent / Toplam $attendanceTotal",
-            ""
+            "Dua Ezberi: $duaLearned / ${DuaCatalog.DUAS.size}",
+            "Cüz Tamamlama: $juzCompleted / 30",
+            "Okuma İlerlemesi: $lastPage / 604. sayfa",
+            "Derse Katılım: $attendancePresent / ${attendance.size} gün"
         )
-
         lines.forEach { line ->
-            if (y > pageHeight - 40) newPage()
             canvas.drawText(line, 40f, y.toFloat(), paint)
             y += 18
         }
@@ -214,25 +305,18 @@ private fun exportPdfSingle(context: Context, student: Student, trackerVm: Track
         doc.finishPage(page)
 
         val outDir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: context.filesDir
-        val file = File(outDir, "istatistik_${student.id}_${System.currentTimeMillis()}.pdf")
-        FileOutputStream(file).use { fos -> doc.writeTo(fos) }
+        val file = File(outDir, "rapor_${student.name.replace(" ", "_")}.pdf")
+        FileOutputStream(file).use { out ->
+            doc.writeTo(out)
+        }
         doc.close()
 
-        // Açmayı dene
-        val uri: Uri = FileProvider.getUriForFile(
-            context,
-            context.packageName + ".fileprovider",
-            file
-        )
+        val uri: Uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
         val viewIntent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/pdf")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        try {
-            context.startActivity(viewIntent)
-        } catch (e: Exception) {
-            // PDF görüntüleyici yoksa sessiz geç
-        }
+        context.startActivity(Intent.createChooser(viewIntent, "PDF'i Görüntüle"))
     } catch (e: Exception) {
         e.printStackTrace()
     }
