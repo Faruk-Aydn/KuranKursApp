@@ -1,90 +1,207 @@
-# Kuran Kursu Takip Uygulaması
+# Kuran Kursu Takip Uygulaması (Kotlin + Jetpack Compose + MVVM)
 
-Bu proje, Kuran kursu öğretmenlerinin ve eğitimcilerinin, öğrencilerinin eğitim ve devamlılık süreçlerini kolayca yönetebilmeleri için geliştirilmiş modern bir Android uygulamasıdır. Jetpack Compose ile %100 modern bir arayüze sahip olan uygulama, verileri hem yerel bir veritabanında saklar hem de bulut ile senkronize eder.
+Bu uygulama, yaz Kuran kursuna giden öğrencilerin takibini yapmak için geliştirilmiştir. Uygulama yalnızca öğretmen tarafından kullanılmak üzere tasarlanmıştır. Veriler Firebase üzerinde tutulur ve Firestore’un offline cache özelliğiyle internet kesintilerinde geçici çalışma desteklenir. Veliler uygulamaya giriş yapmaz; sadece FCM push bildirimleri alır.
 
-![Kotlin](https://img.shields.io/badge/Kotlin-1.9.0-7F52FF?style=for-the-badge&logo=kotlin)
-![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-1.6.0-4285F4?style=for-the-badge&logo=jetpackcompose)
-![Firebase](https://img.shields.io/badge/Firebase-Firestore%20&%20FCM-FFCA28?style=for-the-badge&logo=firebase)
-![Room](https://img.shields.io/badge/Room-DB-EF6C00?style=for-the-badge&logo=android)
+## Özellikler
+- Authentication: Firebase Authentication (E-posta + Şifre)
+- Öğrenci yönetimi: ekleme, silme, düzenleme (Firestore + Storage fotoğraf yükleme)
+- Takip modülleri (Firestore):
+  - Dua takibi
+  - Cüz takibi (1-30)
+  - Yoklama (tarih bazlı)
+- Velilere FCM push bildirimleri (dua/cüz tamamlama, yoklama bilgisi)
+- Jetpack Compose UI, MVVM mimarisi, Repository katmanı
 
-## 📱 Ekran Görüntüleri
+## Proje Yapısı (Önemli Klasörler)
+- `app/src/main/java/com/example/kurankursapp/`
+  - `data/`
+    - `entity/`: Model sınıfları (`Student`, `DuaProgress`, `ReadingProgress`, ...)
+    - `repository/`: Firebase Repository katmanı (Auth, Firestore, Storage, FCM)
+  - `di/ServiceLocator.kt`: Basit servis sağlayıcı
+  - `ui/`
+    - `navigation/`: `NavRoutes`, `NavigationGraph`
+    - `screens/`: `LoginScreen`, `DashboardScreen`, `StudentListScreen`, `StudentDetailScreen`
+    - `theme/`: Tema dosyaları
+  - `MainActivity.kt`: Uygulama girişi (Compose Navigation ile)
 
-*(Buraya uygulamanızın modernize edilmiş ekran görüntüsülerini ekleyebilirsiniz. Örnek:)*
+## Kurulum
+1. Android Studio ile projeyi açın.
+2. Firebase Console’da bir proje oluşturun: https://console.firebase.google.com
+3. Android uygulaması ekleyin. Paket adı: `com.example.kurankursapp` (gerekirse SHA-1/SHA-256 ekleyin, FCM ve Auth için önerilir).
+4. Oluşan `google-services.json` dosyasını `app/` klasörüne koyun.
+5. Firebase Console’dan şu hizmetleri etkinleştirin:
+   - Authentication: Email/Password
+   - Firestore Database: test modunda başlayın (geliştirme için)
+   - Storage: varsayılan bucket
+   - Cloud Messaging (FCM)
+6. Projeyi Gradle ile senkronize edin (Firebase BOM ve kütüphaneler eklendi).
+7. Uygulamayı çalıştırın.
 
-| Ana Ekran (Dashboard) | Öğrenci Listesi | Öğrenci Detayı |
-| :---: |:---:|:---:|
-| `link/to/dashboard_screenshot.png` | `link/to/student_list_screenshot.png` | `link/to/student_detail_screenshot.png` |
-| **Yoklama Ekranı** | **İstatistikler** | **Geçmiş Yoklamalar** |
-| `link/to/attendance_screenshot.png` | `link/to/statistics_screenshot.png` | `link/to/history_screenshot.png` |
+Komut satırından derlemek isterseniz:
+```bash
+./gradlew assembleDebug
+```
+Windows için:
+```bat
+gradlew.bat assembleDebug
+```
 
+## Kullanım
+- Açılışta Giriş ekranı gelir. Firebase Authentication ile e-posta + şifre giriş/ kayıt yapılır.
+- Giriş sonrası Öğretmen Panelinden Öğrenciler listesine geçebilir, yeni öğrenci ekleyebilir ve öğrenci detayında dua/cüz/yoklama takibini yapabilirsiniz.
+- Dua veya cüz tamamlandığında veliye FCM bildirimi gönderilebilir.
 
-## ✨ Temel Özellikler
+## Notlar
+- Firestore offline cache açıktır; internet yokken yapılan değişiklikler bağlantı gelince senkronize edilir.
+- Minimum SDK 24, Target/Compile SDK 35
 
-- **Öğrenci Yönetimi:** Yeni öğrenci ekleme, tüm öğrencileri listeleme, arama yapma ve öğrenci bilgilerini güncelleme.
-- **Gelişim Takibi (3 Ayrı Modül):**
-    - **Dua Ezberi:** Belirlenmiş duaların öğrenilip öğrenilmediğini takip etme.
-    - **Cüz Tamamlama:** 30 cüzlük ilerlemeyi kaydetme.
-    - **Kuran Okuma:** Öğrencinin Kuran'da ulaştığı son sayfayı kaydetme ve geçmişi görüntüleme.
-- **Günlük Yoklama Alma:** Sınıftaki öğrencilerin derse katılımlarını tek bir ekrandan kolayca işleme. Toplu seçim ve seçimi kaldırma özellikleri.
-- **Veli Bildirimleri:** Devamsızlık durumunda, seçilen öğrencilerin velilerine tek veya toplu olarak WhatsApp üzerinden otomatik bilgilendirme mesajı gönderme.
-- **Detaylı İstatistikler:** Her öğrenci için tüm modüllerdeki ilerlemeyi görsel grafikler ve yüzdelerle görüntüleme.
-- **PDF Rapor İndirme:** Her öğrencinin gelişim raporunu PDF formatında oluşturma ve paylaşma.
-- **Çevrimdışı Desteği:** Tüm veriler öncelikle cihazdaki yerel veritabanına kaydedilir, internet bağlantısı olduğunda bulut ile senkronize edilir.
+## Yol Haritası (Geliştirme Adımları)
+1. Authentication (Login/Register)
+2. Öğrenci ekleme ve listeleme (Firestore + fotoğraf yükleme)
+3. Öğrenci detay ekranı (dua & cüz takibi + FCM)
+4. Yoklama sistemi + geçmiş + FCM bildirim
+5. Fotoğraf yükleme (Firebase Storage)
+6. İstatistik ekranı (tamamlama oranları, yoklama katılımı)
 
-## 🛠️ Teknik Yapı ve Mimari
+---
 
-Bu proje, modern Android geliştirme prensipleri ve kütüphaneleri kullanılarak oluşturulmuştur.
+## Teknoloji Yığını ve Sürümler
+- Jetpack Compose (Material 3, Icons Extended, Navigation)
+- MVVM + Repository deseni
+- Kotlin Coroutines + Flow
+- Room (Yerel önbellek/çevrimdışı senkronizasyon desteği)
+- DataStore (Preferences)
+- Firebase (BOM üzerinden sürüm yönetimi)
+  - Authentication (Email/Password)
+  - Cloud Firestore
+  - Cloud Storage
+  - Cloud Messaging (FCM)
 
-- **UI Katmanı:**
-    - **%100 Jetpack Compose:** Tüm kullanıcı arayüzü, modern ve deklaratif bir yaklaşımla Jetpack Compose kullanılarak oluşturulmuştur.
-    - **Material 3:** Google'ın en son tasarım dili olan Material 3, özel bir renk şeması ile uygulanmıştır.
-    - **Navigation Compose:** Ekranlar arası geçişler için kullanılmıştır.
+Derleme hedefleri:
+- Compile SDK: 35 (`app/build.gradle.kts` -> `compileSdk = 35`)
+- Target SDK: 35
+- Min SDK: 24
+- JVM Target: 11
 
-- **Mimari:**
-    - **MVVM (Model-View-ViewModel):** UI (`View`), iş mantığı (`ViewModel`) ve veri (`Model`) katmanları arasında net bir ayrım sağlar.
-    - **Repository Pattern:** Veri kaynaklarını (yerel ve uzak) soyutlayarak ViewModel'in veri erişim detaylarından haberdar olmasını engeller.
+Başlıca bağımlılıklar (`app/build.gradle.kts`):
+- `androidx.compose:material3`
+- `androidx.navigation:navigation-compose`
+- `androidx.lifecycle:lifecycle-viewmodel-compose`
+- `androidx.room:room-runtime`, `room-ktx` (KSP ile `room-compiler`)
+- `androidx.datastore:datastore-preferences`
+- `org.jetbrains.kotlinx:kotlinx-coroutines-core`, `-android`
+- Firebase BOM + `auth-ktx`, `firestore-ktx`, `storage-ktx`, `messaging-ktx`
 
-- **Veri Katmanı:**
-    - **Room:** Yerel veritabanı olarak kullanılmıştır. Cihazda verilerin kalıcı olarak saklanmasını sağlar. (DAOs: `StudentDao`, `AttendanceDao` vb.)
-    - **Jetpack DataStore:** Basit anahtar-değer verilerini (örneğin giriş durumu) saklamak için kullanılmıştır.
-    - **Firebase Firestore:** Verilerin bulutta saklanması ve cihazlar arası senkronizasyon için kullanılmıştır. (`FirestoreSyncService`)
+## Mimari ve Veri Akışı (Özet)
+- `ui/` katmanı tamamen Jetpack Compose ile yazılmıştır.
+- `ui.viewmodel/` ViewModel katmanı Coroutines/Flow kullanır ve Repository'lerle konuşur.
+- `data/` katmanı; `entity/` (model), `repository/` (Firebase + Room), ağ ve yerel veri kaynaklarını barındırır.
+- `di/ServiceLocator.kt`: Repository ve veritabanı gibi bağımlılıkları sağlayan basit bir sağlayıcı.
 
-- **Asenkron İşlemler:**
-    - **Kotlin Coroutines & Flow:** Arka plan işlemleri, asenkron veri akışları ve veritabanı sorguları için kullanılmıştır.
+Veri akışı (örnek):
+1. UI (Compose) -> ViewModel (ör. `StudentViewModel`) -> Repository (`StudentRepository`).
+2. Repository çevrimiçi ise Firestore'dan veri çeker/günceller; yerelde Room ile önbellekler.
+3. `FirestoreSyncService` arka planda Firestore dinleyicilerini başlatır ve değişiklikleri Room'a senkronlar.
+4. UI, Flow/State ile Room üzerinden anlık güncellemeleri alır.
 
-- **Diğer:**
-    - **Firebase Cloud Messaging (FCM):** Sunucu taraflı push bildirimleri için altyapı mevcuttur.
-    - **Manuel Dependency Injection:** Basit bir `ServiceLocator` ile bağımlılık yönetimi sağlanmıştır.
+Güvenlik/temizlik:
+- `NavigationGraph.kt` içinde giriş yapıldığında (ve cihaz çevrimiçiyse) `clearAllTables()` çağrısı ile yerel veri temizlenir; böylece her öğretmen yalnızca kendi verisini görür.
 
-## 📂 Proje Yapısı
+## Ekranlar ve Kullanıcı Akışları
+- `LoginScreen` / `RegisterScreen`: Firebase Auth ile giriş/kayıt.
+- `DashboardScreen`: Ana menü; Öğrenci Ekle, Öğrenciler, Yoklama, İstatistikler.
+- `AddStudentScreen` (`ui/screens/AddStudentScreen.kt`):
+  - Öğrenci bilgileri + profil fotoğrafı (kamera/galeri) base64 olarak kaydedilir.
+  - Kayıt sürecinde hata mesajları ve yükleniyor durumu bulunur.
+- `StudentListScreen` (`ui/screens/StudentListScreen.kt`):
+  - Arama alanı (ad/sınıf filtreleme), avatar, veli bilgisi ile listeleme.
+- `StudentDetailScreen`: Öğrenciye özel dua/cüz/okuma ilerleme yönetimi ve fotoğraf güncelleme.
+- `AttendanceScreen` (`ui/screens/AttendanceScreen.kt`):
+  - Günlük yoklama alma, toplu seç/kaldır, devamsızlar için WhatsApp mesajı başlatma akışı.
+  - Geçmiş yoklamalar ekranına geçiş (`AttendanceHistoryScreen`).
+- `StatisticsScreen` (`ui/screens/StatisticsScreen.kt`):
+  - Dua ezberi, cüz tamamlama, okuma ilerlemesi, derse katılım gibi metrikleri dairesel göstergelerle sunar.
+  - Tek öğrenci için PDF raporu üretip paylaşma (FileProvider üzerinden açma).
 
-Proje, katmanlı mimariye uygun olarak aşağıdaki paket yapısında organize edilmiştir:
+## Kurulum ve Yapılandırma (Detaylı)
+1. Android Studio (Hedgehog/Koala veya üstü) ile projeyi açın.
+2. Firebase Console'da proje oluşturun ve Android uygulaması ekleyin.
+   - Paket adı: `com.example.kurankursapp`
+   - Gerekirse SHA-1/SHA-256 ekleyin (özellikle FCM ve bazı Auth akışları için önerilir).
+3. Oluşturulan `google-services.json` dosyasını `app/` klasörüne koyun.
+4. Firebase'de etkinleştirin:
+   - Authentication: Email/Password
+   - Firestore: (geliştirmede test modunda başlatabilirsiniz)
+   - Storage: Varsayılan bucket
+   - Cloud Messaging (FCM)
+5. Gradle senkronizasyonu yapın.
+6. Çalıştırma:
+   - Android Studio üzerinden Run
+   - veya komut satırı:
+     ```bash
+     ./gradlew assembleDebug
+     # Windows
+     gradlew.bat assembleDebug
+     ```
+   - Cihaza yüklemek için:
+     ```bash
+     ./gradlew installDebug
+     # Windows
+     gradlew.bat installDebug
+     ```
 
-- **`data`**: Veri kaynaklarını içerir.
-    - **`dao`**: Room veritabanı erişim objeleri.
-    - **`datastore`**: Jetpack DataStore tercihleri.
-    - **`entity`**: Room veritabanı tablolarını temsil eden data class'lar.
-    - **`remote`**: Firebase gibi uzak veri kaynakları ile ilgili servisler.
-    - **`repository`**: Veri kaynaklarını yöneten Repository sınıfları.
-- **`ui`**: Kullanıcı arayüzü ile ilgili tüm kodları içerir.
-    - **`screens`**: Her bir ekranın Composable fonksiyonları.
-    - **`viewmodel`**: Her ekranın durumunu ve iş mantığını yöneten ViewModel'ler.
-    - **`theme`**: Uygulamanın renk, tipografi ve şekil tanımlamaları.
-    - **`navigation`**: Navigasyon grafiği ve rotaları.
-    - **`common`**: Birden fazla ekranda kullanılan ortak Composable'lar.
-- **`di`**: Bağımlılık yönetimi (Dependency Injection) için kullanılan sınıflar.
-- **`util`**: Yardımcı fonksiyonlar ve sınıflar.
+## Firebase Güvenlik Kuralları (Örnek)
+Geliştirme aşamasında test modunu kullanabilirsiniz; üretimde mutlaka kuralları sıkılaştırın.
 
-## 🚀 Kurulum
+Firestore (örnek - kullanıcıya göre ad alanı/öğretmen yetkisi kurgunuza göre düzenleyin):
+```rules
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /schools/{schoolId}/teachers/{teacherId}/students/{studentId} {
+      allow read, write: if request.auth != null && request.auth.uid == teacherId;
+    }
+  }
+}
+```
 
-1.  Bu repoyu klonlayın:
-    ```bash
-    git clone [https://github.com/kullanici-adiniz/proje-adiniz.git](https://github.com/kullanici-adiniz/proje-adiniz.git)
-    ```
-2.  Projeyi Android Studio'da açın.
-3.  Firebase projenizi oluşturun ve `google-services.json` dosyasını `app` dizinine ekleyin.
-4.  Gerekli Gradle bağımlılıklarının indirilmesini bekleyin ve projeyi çalıştırın.
+Storage (öğrenci fotoğrafları için örnek):
+```rules
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /teachers/{teacherId}/students/{allPaths=**} {
+      allow read, write: if request.auth != null && request.auth.uid == teacherId;
+    }
+  }
+}
+```
 
-## 📄 Lisans
+FCM: Bildirimleri sunucudan gönderecekseniz, Server key'i güvenli bir yerde tutun. Uygulama içinde doğrudan key bulundurmayın.
 
-Bu proje MIT Lisansı altında lisanslanmıştır. Detaylar için `LICENSE` dosyasına göz atın.
+## İzinler ve Dış Entegrasyonlar
+- Kamera/Galeri erişimi: Profil fotoğrafı için.
+- İnternet: Firebase erişimi için.
+- WhatsApp açma: `AttendanceScreen` devamsızlar için veliye WhatsApp mesajı ekranı başlatır (kullanıcı cihazında WhatsApp yoksa tarayıcı açılabilir).
+- PDF paylaşımı: `StatisticsScreen` tek öğrenci raporunu PDF üretip `FileProvider` ile açar. Manifest'te `FileProvider` tanımı ve uygun `paths.xml` gereklidir.
+
+## Çevrimdışı Çalışma ve Senkronizasyon
+- Firestore SDK'nın offline cache özelliği etkindir.
+- Uygulama çevrimdışıyken Room üzerinde çalışmaya devam eder; bağlantı gelince değişiklikler senkronize edilir.
+- Kullanıcı değişiminde veri izolasyonu için çevrimiçiyken yerel tablolar temizlenir.
+
+## Sorun Giderme
+- `google-services.json` hatası: Dosyanın `app/` altında olduğundan ve `applicationId` ile Firebase'deki paket adının eşleştiğinden emin olun.
+- "Duplicate class" veya KSP hataları: Android Gradle Plugin/Room sürümlerinin uyumlu olduğundan ve Gradle senkronunun temiz yapıldığından emin olun. Gerekirse `Build > Clean Project` ve ardından `Rebuild` deneyin.
+- WhatsApp açılmıyor: Cihazda WhatsApp kurulu olmayabilir; uygulama tarayıcı ile `wa.me` açmayı dener.
+- PDF görüntülenmiyor: Cihazda PDF görüntüleyici olmayabilir veya `FileProvider` yapılandırmanız eksik olabilir.
+
+## Katkıda Bulunma
+1. Fork oluşturun ve yeni bir dal açın (`feature/xyz`).
+2. Anlamlı commit mesajları yazın.
+3. PR açmadan önce yerel testleri çalıştırın.
+4. PR açıklamasında değişikliklerin kapsamını ve ekran görüntülerini paylaşın.
+
+## Lisans
+Bu proje için lisans belirtilmemiştir. Açık kaynak olarak paylaşmayı planlıyorsanız uygun bir lisans (MIT/Apache-2.0 vb.) ekleyin.
+
