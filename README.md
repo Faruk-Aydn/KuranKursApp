@@ -137,20 +137,20 @@ Başlıca bağımlılıklar (`app/build.gradle.kts`):
 
 ```mermaid
 graph TD
-    A[UI (Jetpack Compose)];
-    B[ViewModel (Coroutines · Flow)];
-    C[Repository];
-    D[Firebase: Firestore · Storage · FCM];
-    E[Room];
-    F[FirestoreSyncService];
+    UI[UI]
+    VM[ViewModel]
+    Repo[Repository]
+    Firebase[Firebase]
+    Room[Room]
+    Sync[SyncService]
 
-    A --> B;
-    B --> C;
-    C -->|Online| D;
-    C -->|Cache| E;
-    D -->|Listeners| F;
-    F --> E;
-    E --> B;
+    UI --> VM
+    VM --> Repo
+    Repo --> Firebase
+    Repo --> Room
+    Firebase --> Sync
+    Sync --> Room
+    Room --> VM
 ```
 
 Veri akışı (örnek):
