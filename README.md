@@ -1,6 +1,32 @@
 # Kuran Kursu Takip Uygulaması (Kotlin + Jetpack Compose + MVVM)
 
+![Kotlin](https://img.shields.io/badge/Kotlin-1.9%2B-7F52FF?logo=kotlin&logoColor=white)
+![Android](https://img.shields.io/badge/Android-24%2B-3DDC84?logo=android&logoColor=white)
+![Compose](https://img.shields.io/badge/Jetpack%20Compose-M3-4285F4?logo=jetpackcompose&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-BOM-orange?logo=firebase&logoColor=white)
+![License](https://img.shields.io/badge/License-TBD-lightgrey)
+
 Bu uygulama, yaz Kuran kursuna giden öğrencilerin takibini yapmak için geliştirilmiştir. Uygulama yalnızca öğretmen tarafından kullanılmak üzere tasarlanmıştır. Veriler Firebase üzerinde tutulur ve Firestore’un offline cache özelliğiyle internet kesintilerinde geçici çalışma desteklenir. Veliler uygulamaya giriş yapmaz; sadece FCM push bildirimleri alır.
+
+---
+
+## İçindekiler
+- [Özellikler](#özellikler)
+- [Proje Yapısı](#proje-yapısı-önemli-klasörler)
+- [Kurulum](#kurulum)
+- [Kullanım](#kullanım)
+- [Ekran Görüntüleri](#ekran-görüntüleri)
+- [Notlar](#notlar)
+- [Yol Haritası](#yol-haritası-geliştirme-adımları)
+- [Teknoloji Yığını ve Sürümler](#teknoloji-yığını-ve-sürümler)
+- [Mimari ve Veri Akışı](#mimari-ve-veri-akışı-özet)
+- [Ekranlar ve Kullanıcı Akışları](#ekranlar-ve-kullanıcı-akışları)
+- [Firebase Güvenlik Kuralları](#firebase-güvenlik-kuralları-örnek)
+- [İzinler ve Dış Entegrasyonlar](#izinler-ve-dış-entegrasyonlar)
+- [Çevrimdışı Çalışma ve Senkronizasyon](#çevrimdışı-çalışma-ve-senkronizasyon)
+- [Sorun Giderme](#sorun-giderme)
+- [Katkıda Bulunma](#katkıda-bulunma)
+- [Lisans](#lisans)
 
 ## Özellikler
 - Authentication: Firebase Authentication (E-posta + Şifre)
@@ -51,6 +77,18 @@ gradlew.bat assembleDebug
 - Giriş sonrası Öğretmen Panelinden Öğrenciler listesine geçebilir, yeni öğrenci ekleyebilir ve öğrenci detayında dua/cüz/yoklama takibini yapabilirsiniz.
 - Dua veya cüz tamamlandığında veliye FCM bildirimi gönderilebilir.
 
+## Ekran Görüntüleri
+
+> Not: Aşağıdaki görseller için `assets/` klasörünü kullanabilirsiniz. Dosya adlarınıza göre yolları güncelleyin.
+
+| Dashboard | Öğrenci Listesi | Yoklama |
+|---|---|---|
+| ![Dashboard](assets/screenshot-dashboard.png) | ![Öğrenci Listesi](assets/screenshot-students.png) | ![Yoklama](assets/screenshot-attendance.png) |
+
+| İstatistikler | Öğrenci Ekle |
+|---|---|
+| ![İstatistikler](assets/screenshot-stats.png) | ![Öğrenci Ekle](assets/screenshot-add-student.png) |
+
 ## Notlar
 - Firestore offline cache açıktır; internet yokken yapılan değişiklikler bağlantı gelince senkronize edilir.
 - Minimum SDK 24, Target/Compile SDK 35
@@ -97,6 +135,19 @@ Başlıca bağımlılıklar (`app/build.gradle.kts`):
 - `ui.viewmodel/` ViewModel katmanı Coroutines/Flow kullanır ve Repository'lerle konuşur.
 - `data/` katmanı; `entity/` (model), `repository/` (Firebase + Room), ağ ve yerel veri kaynaklarını barındırır.
 - `di/ServiceLocator.kt`: Repository ve veritabanı gibi bağımlılıkları sağlayan basit bir sağlayıcı.
+
+### Mimari Diyagramı (Yüksek Seviye)
+
+```mermaid
+flowchart TD
+    A[UI (Jetpack Compose)] --> B[ViewModel (Coroutines/Flow)]
+    B --> C[Repository]
+    C -->|Çevrimiçi| D[Firebase Firestore/Storage/FCM]
+    C -->|Yerel Önbellek| E[Room]
+    D -->|Dinleyiciler| F[FirestoreSyncService]
+    F --> E
+    E --> B
+```
 
 Veri akışı (örnek):
 1. UI (Compose) -> ViewModel (ör. `StudentViewModel`) -> Repository (`StudentRepository`).
