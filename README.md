@@ -6,7 +6,7 @@
 ![Firebase](https://img.shields.io/badge/Firebase-BOM-orange?logo=firebase&logoColor=white)
 ![License](https://img.shields.io/badge/License-TBD-lightgrey)
 
-Bu uygulama, yaz Kuran kursuna giden öğrencilerin takibini yapmak için geliştirilmiştir. Uygulama yalnızca öğretmen tarafından kullanılmak üzere tasarlanmıştır. Veriler Firebase üzerinde tutulur ve Firestore’un offline cache özelliğiyle internet kesintilerinde geçici çalışma desteklenir. Veliler uygulamaya giriş yapmaz; sadece FCM push bildirimleri alır.
+Bu uygulama; yaz Kuran kurslarında öğrencilerin yoklama, ezber ve okuma ilerlemelerinin öğretmen tarafından etkin şekilde yönetilmesi için geliştirilmiş, öğretmen odaklı bir takip sistemidir. Veriler Firebase üzerinde tutulur; Firestore’un yerleşik çevrimdışı önbelleği (offline cache) sayesinde bağlantı sorunlarında dahi kesintisiz çalışma deneyimi sunar. Veliler uygulamaya giriş yapmaz; öğretmenler öğrencilerin bireysel gelişim özetlerini PDF raporu olarak dışa aktarabilir ve velilerle paylaşabilir.
 
 ---
 
@@ -35,8 +35,8 @@ Bu uygulama, yaz Kuran kursuna giden öğrencilerin takibini yapmak için geliş
   - Dua takibi
   - Cüz takibi (1-30)
   - Yoklama (tarih bazlı)
-- Velilere FCM push bildirimleri (dua/cüz tamamlama, yoklama bilgisi)
 - Jetpack Compose UI, MVVM mimarisi, Repository katmanı
+- Öğrenci gelişim raporunu PDF olarak dışa aktarma (öğretmen tarafından paylaşım)
 
 ## Proje Yapısı (Önemli Klasörler)
 - `app/src/main/java/com/example/kurankursapp/`
@@ -75,16 +75,68 @@ gradlew.bat assembleDebug
 ## Kullanım
 - Açılışta Giriş ekranı gelir. Firebase Authentication ile e-posta + şifre giriş/ kayıt yapılır.
 - Giriş sonrası Öğretmen Panelinden Öğrenciler listesine geçebilir, yeni öğrenci ekleyebilir ve öğrenci detayında dua/cüz/yoklama takibini yapabilirsiniz.
-- Dua veya cüz tamamlandığında veliye FCM bildirimi gönderilebilir.
+-- Öğretmen, öğrencinin ilerleme özetini PDF olarak dışa aktarabilir.
 
 ## Ekran Görüntüleri
-| Dashboard | Öğrenci Listesi | Yoklama |
-|---|---|---|
-| ![Dashboard](assets/DashboardScreen.png) | ![Öğrenci Listesi](assets/StudentListScreen.png) | ![Yoklama](assets/AttendanceScreen.png) |
-
-| İstatistikler | Öğrenci Ekle |
-|---|---|
-| ![İstatistikler](assets/StatisticsScreen.png) | ![Öğrenci Ekle](assets/AddStudentScreen.png) |
+<table>
+  <tr>
+    <td align="center">
+      <img src="assets/login.png" alt="Login" width="260"/>
+      <div>Login</div>
+    </td>
+    <td align="center">
+      <img src="assets/register.png" alt="Register" width="260"/>
+      <div>Register</div>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="assets/dashbord.png" alt="Dashboard" width="260"/>
+      <div>Dashboard</div>
+    </td>
+    <td align="center">
+      <img src="assets/studentList.png" alt="Student List" width="260"/>
+      <div>Öğrenci Listesi</div>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="assets/addStudent.png" alt="Add Student" width="260"/>
+      <div>Öğrenci Ekle</div>
+    </td>
+    <td align="center">
+      <img src="assets/attendance.png" alt="Attendance" width="260"/>
+      <div>Yoklama</div>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="assets/attendanceHistory.png" alt="Attendance History" width="260"/>
+      <div>Yoklama Geçmişi</div>
+    </td>
+    <td align="center">
+      <img src="assets/statistics.png" alt="Statistics" width="260"/>
+      <div>İstatistikler</div>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="assets/studentDetailDua.png" alt="Student Detail Dua" width="260"/>
+      <div>Öğrenci Detay - Dua</div>
+    </td>
+    <td align="center">
+      <img src="assets/studentDetailCuz.png" alt="Student Detail Cuz" width="260"/>
+      <div>Öğrenci Detay - Cüz</div>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="assets/studentDetailOkuma.png" alt="Student Detail Okuma" width="260"/>
+      <div>Öğrenci Detay - Okuma</div>
+    </td>
+    <td></td>
+  </tr>
+</table>
 
 ## Notlar
 - Firestore offline cache açıktır; internet yokken yapılan değişiklikler bağlantı gelince senkronize edilir.
@@ -93,8 +145,8 @@ gradlew.bat assembleDebug
 ## Yol Haritası (Geliştirme Adımları)
 1. Authentication (Login/Register)
 2. Öğrenci ekleme ve listeleme (Firestore + fotoğraf yükleme)
-3. Öğrenci detay ekranı (dua & cüz takibi + FCM)
-4. Yoklama sistemi + geçmiş + FCM bildirim
+3. Öğrenci detay ekranı (dua & cüz takibi)
+4. Yoklama sistemi + geçmiş
 5. Fotoğraf yükleme (Firebase Storage)
 6. İstatistik ekranı (tamamlama oranları, yoklama katılımı)
 
@@ -110,7 +162,6 @@ gradlew.bat assembleDebug
   - Authentication (Email/Password)
   - Cloud Firestore
   - Cloud Storage
-  - Cloud Messaging (FCM)
 
 Derleme hedefleri:
 - Compile SDK: 35 (`app/build.gradle.kts` -> `compileSdk = 35`)
@@ -239,7 +290,7 @@ service firebase.storage {
 }
 ```
 
-FCM: Bildirimleri sunucudan gönderecekseniz, Server key'i güvenli bir yerde tutun. Uygulama içinde doğrudan key bulundurmayın.
+
 
 ## İzinler ve Dış Entegrasyonlar
 - Kamera/Galeri erişimi: Profil fotoğrafı için.
