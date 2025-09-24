@@ -213,28 +213,6 @@ Veri akışı (örnek):
 Güvenlik/temizlik:
 - `NavigationGraph.kt` içinde giriş yapıldığında (ve cihaz çevrimiçiyse) `clearAllTables()` çağrısı ile yerel veri temizlenir; böylece her öğretmen yalnızca kendi verisini görür.
 
-## Ekranlar ve Kullanıcı Akışları
-- `LoginScreen` / `RegisterScreen`: Firebase Auth ile giriş/kayıt.
-- Görseller: ![Login](assets/login.png) · ![Register](assets/register.png)
-- `DashboardScreen`: Ana menü; Öğrenci Ekle, Öğrenciler, Yoklama, İstatistikler.
-- Görsel: ![Dashboard](assets/dashbord.png)
-- `AddStudentScreen` (`ui/screens/AddStudentScreen.kt`):
-  - Öğrenci bilgileri + profil fotoğrafı (kamera/galeri) base64 olarak kaydedilir.
-  - Kayıt sürecinde hata mesajları ve yükleniyor durumu bulunur.
-- Görsel: ![Add Student](assets/addStudent.png)
-- `StudentListScreen` (`ui/screens/StudentListScreen.kt`):
-  - Arama alanı (ad/sınıf filtreleme), avatar, veli bilgisi ile listeleme.
-- Görsel: ![Student List](assets/studentList.png)
-- `StudentDetailScreen`: Öğrenciye özel dua/cüz/okuma ilerleme yönetimi ve fotoğraf güncelleme.
-- Görseller: ![Dua](assets/studentDetailDua.png) · ![Cüz](assets/studentDetailCüz.png) · ![Okuma](assets/studentDetailOkuma.png)
-- `AttendanceScreen` (`ui/screens/AttendanceScreen.kt`):
-  - Günlük yoklama alma, toplu seç/kaldır, devamsızlar için WhatsApp mesajı başlatma akışı.
-  - Geçmiş yoklamalar ekranına geçiş (`AttendanceHistoryScreen`).
-- Görseller: ![Attendance](assets/attendance.png) · ![Attendance History](assets/attendanceHistory.png)
-- `StatisticsScreen` (`ui/screens/StatisticsScreen.kt`):
-  - Dua ezberi, cüz tamamlama, okuma ilerlemesi, derse katılım gibi metrikleri dairesel göstergelerle sunar.
-  - Tek öğrenci için PDF raporu üretip paylaşma (FileProvider üzerinden açma).
-- Görsel: ![Statistics](assets/statistics.png)
 
 ## Kurulum ve Yapılandırma (Detaylı)
 1. Android Studio (Hedgehog/Koala veya üstü) ile projeyi açın.
