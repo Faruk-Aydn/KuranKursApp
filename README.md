@@ -136,21 +136,21 @@ Başlıca bağımlılıklar (`app/build.gradle.kts`):
 ### Mimari Diyagramı (Yüksek Seviye)
 
 ```mermaid
-flowchart TD
-    A[UI (Jetpack Compose)]
-    B[ViewModel (Coroutines/Flow)]
-    C[Repository]
-    D[Firebase: Firestore / Storage / FCM]
-    E[Room]
-    F[FirestoreSyncService]
+graph TD
+    A[UI (Jetpack Compose)];
+    B[ViewModel (Coroutines · Flow)];
+    C[Repository];
+    D[Firebase: Firestore · Storage · FCM];
+    E[Room];
+    F[FirestoreSyncService];
 
-    A --> B
-    B --> C
-    C -->|Online| D
-    C -->|Cache| E
-    D -->|Listeners| F
-    F --> E
-    E --> B
+    A --> B;
+    B --> C;
+    C -->|Online| D;
+    C -->|Cache| E;
+    D -->|Listeners| F;
+    F --> E;
+    E --> B;
 ```
 
 Veri akışı (örnek):
