@@ -125,7 +125,7 @@ gradlew.bat assembleDebug
       <div>Öğrenci Detay - Dua</div>
     </td>
     <td align="center">
-      <img src="assets/studentDetailCuz.png" alt="Student Detail Cuz" width="260"/>
+      <img src="assets/studentDetailCüz.png" alt="Student Detail Cuz" width="260"/>
       <div>Öğrenci Detay - Cüz</div>
     </td>
   </tr>
@@ -226,7 +226,7 @@ Güvenlik/temizlik:
   - Arama alanı (ad/sınıf filtreleme), avatar, veli bilgisi ile listeleme.
 - Görsel: ![Student List](assets/studentList.png)
 - `StudentDetailScreen`: Öğrenciye özel dua/cüz/okuma ilerleme yönetimi ve fotoğraf güncelleme.
-- Görseller: ![Dua](assets/studentDetailDua.png) · ![Cüz](assets/studentDetailCuz.png) · ![Okuma](assets/studentDetailOkuma.png)
+- Görseller: ![Dua](assets/studentDetailDua.png) · ![Cüz](assets/studentDetailCüz.png) · ![Okuma](assets/studentDetailOkuma.png)
 - `AttendanceScreen` (`ui/screens/AttendanceScreen.kt`):
   - Günlük yoklama alma, toplu seç/kaldır, devamsızlar için WhatsApp mesajı başlatma akışı.
   - Geçmiş yoklamalar ekranına geçiş (`AttendanceHistoryScreen`).
