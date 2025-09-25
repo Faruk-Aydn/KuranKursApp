@@ -59,17 +59,21 @@ Bu uygulama; yaz Kuran kurslarında öğrencilerin yoklama, ezber ve okuma ilerl
    - Authentication: Email/Password
    - Firestore Database: test modunda başlayın (geliştirme için)
    - Storage: varsayılan bucket
-   - Cloud Messaging (FCM)
+   - (Opsiyonel) Cloud Messaging (FCM)
 6. Projeyi Gradle ile senkronize edin (Firebase BOM ve kütüphaneler eklendi).
 7. Uygulamayı çalıştırın.
 
 Komut satırından derlemek isterseniz:
 ```bash
-./gradlew assembleDebug
+./gradlew build
+# Cihaza yüklemek isterseniz
+./gradlew installDebug
 ```
 Windows için:
 ```bat
-gradlew.bat assembleDebug
+gradlew.bat build
+REM Cihaza yüklemek isterseniz
+gradlew.bat installDebug
 ```
 
 ## Kullanım
@@ -149,6 +153,8 @@ gradlew.bat assembleDebug
 4. Yoklama sistemi + geçmiş
 5. Fotoğraf yükleme (Firebase Storage)
 6. İstatistik ekranı (tamamlama oranları, yoklama katılımı)
+ 7. İstatistik ekranından PDF dışa aktarma iyileştirmeleri (paylaşım/şablonlar)
+ 8. (Opsiyonel) WhatsApp entegrasyonu ile veli bilgilendirme akışının genişletilmesi
 
 ---
 
@@ -286,13 +292,17 @@ service firebase.storage {
 - "Duplicate class" veya KSP hataları: Android Gradle Plugin/Room sürümlerinin uyumlu olduğundan ve Gradle senkronunun temiz yapıldığından emin olun. Gerekirse `Build > Clean Project` ve ardından `Rebuild` deneyin.
 - WhatsApp açılmıyor: Cihazda WhatsApp kurulu olmayabilir; uygulama tarayıcı ile `wa.me` açmayı dener.
 - PDF görüntülenmiyor: Cihazda PDF görüntüleyici olmayabilir veya `FileProvider` yapılandırmanız eksik olabilir.
+ - Firestore offline cache için depolama izni gerekmez; yerel önbellek, uygulama içi alanı kullanır.
+ - minSdk = 24, Android 7.0 (Nougat) ve üzeri cihazlarda test edebilirsiniz.
 
 ## Katkıda Bulunma
 1. Fork oluşturun ve yeni bir dal açın (`feature/xyz`).
 2. Anlamlı commit mesajları yazın.
 3. PR açmadan önce yerel testleri çalıştırın.
 4. PR açıklamasında değişikliklerin kapsamını ve ekran görüntülerini paylaşın.
+ - Geri bildirim ve öneriler için `Issues` ve gerekiyorsa `Discussions` sekmesini kullanabilirsiniz.
+ - Bir `Code of Conduct` ve/veya `CONTRIBUTING.md` eklemeyi planlıyorsanız, katkı süreçlerini burada bağlantılayın.
 
 ## Lisans
-Bu proje için lisans belirtilmemiştir. Açık kaynak olarak paylaşmayı planlıyorsanız uygun bir lisans (MIT/Apache-2.0 vb.) ekleyin.
+Bu proje MIT Lisansı ile lisanslanmıştır. Ayrıntılar için `LICENSE` dosyasına bakın.
 
