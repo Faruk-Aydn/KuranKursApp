@@ -19,3 +19,26 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# ---- Firebase / Google Play Services (güvenli öneriler) ----
+# Firebase'in çalışma zamanı sınıflarını koru ve uyarıları sustur.
+-keep class com.google.firebase.** { *; }
+-keep class com.google.android.gms.** { *; }
+-dontwarn com.google.firebase.**
+-dontwarn com.google.android.gms.**
+
+# Firestore POJO (eğer data class'lar reflection ile deserialize ediliyorsa)
+-keepclassmembers class ** {
+    @com.google.firebase.firestore.PropertyName *;
+}
+
+# Firebase Messaging service (varsa) için keep
+-keep class * extends com.google.firebase.messaging.FirebaseMessagingService {
+    <init>();
+}
+
+# ---- Kotlin / Coroutines ----
+-dontwarn kotlinx.coroutines.**
+
+# ---- AndroidX / Compose (genelde consumer rules yeterli, uyarı önleme) ----
+-dontwarn androidx.**
