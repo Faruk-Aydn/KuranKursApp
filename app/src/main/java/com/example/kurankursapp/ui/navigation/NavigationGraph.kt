@@ -47,6 +47,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     )
 
     val loggedIn by authVm.loggedIn.collectAsState()
+    val loginError by authVm.loginError.collectAsState()
 
     // Giriş yapıldığında Firestore dinleyicilerini başlat
     LaunchedEffect(loggedIn) {
@@ -74,7 +75,9 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                         }
                     }
                 },
-                onNavigateRegister = { navController.navigate(NavRoutes.Register) }
+                onNavigateRegister = { navController.navigate(NavRoutes.Register) },
+                errorMessage = loginError,
+                onClearError = { authVm.clearLoginError() }
             )
         }
         composable(NavRoutes.Register) {

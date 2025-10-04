@@ -27,16 +27,19 @@ import androidx.compose.ui.unit.dp
 fun LoginScreen(
     onLogin: (String, String) -> Unit,
     onNavigateRegister: () -> Unit,
+    errorMessage: String? = null,
+    onClearError: () -> Unit = {},
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
     var isPasswordVisible by remember { mutableStateOf(false) }
+    var localError by remember { mutableStateOf<String?>(null) }
 
     val isValid = email.isNotBlank() && password.length >= 6
+    val combinedError = localError ?: errorMessage
     val colors = MaterialTheme.colorScheme
 
-    // --- YENİ: Animasyon Durumları ---
+    // Animasyon durumları
     var animationPlayed by remember { mutableStateOf(false) }
     val alphaAnimHeader by animateFloatAsState(targetValue = if (animationPlayed) 1f else 0f, animationSpec = tween(600, delayMillis = 200))
     val offsetYAnimHeader by animateDpAsState(targetValue = if (animationPlayed) 0.dp else 20.dp, animationSpec = tween(600, delayMillis = 200))
@@ -44,13 +47,9 @@ fun LoginScreen(
     val offsetYAnimFields by animateDpAsState(targetValue = if (animationPlayed) 0.dp else 20.dp, animationSpec = tween(600, delayMillis = 400))
     val alphaAnimButtons by animateFloatAsState(targetValue = if (animationPlayed) 1f else 0f, animationSpec = tween(600, delayMillis = 600))
 
-    LaunchedEffect(Unit) {
-        animationPlayed = true
-    }
+    LaunchedEffect(Unit) { animationPlayed = true }
 
-    Scaffold(
-        containerColor = colors.background
-    ) { padding ->
+    Scaffold(containerColor = colors.background) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -60,7 +59,7 @@ fun LoginScreen(
         ) {
             Spacer(Modifier.height(64.dp))
 
-            // --- YENİ: Modern Başlık Bölümü ---
+            // Başlık
             Column(
                 modifier = Modifier
                     .alpha(alphaAnimHeader)
@@ -82,7 +81,7 @@ fun LoginScreen(
 
             Spacer(Modifier.height(48.dp))
 
-            // --- YENİ: Geliştirilmiş Form Alanları ---
+            // Form Alanları
             Column(
                 modifier = Modifier
                     .alpha(alphaAnimFields)
@@ -90,7 +89,7 @@ fun LoginScreen(
             ) {
                 OutlinedTextField(
                     value = email,
-                    onValueChange = { email = it; error = null },
+                    onValueChange = { email = it; localError = null; onClearError() },
                     label = { Text("E-posta") },
                     leadingIcon = { Icon(Icons.Outlined.Email, contentDescription = null) },
                     singleLine = true,
@@ -100,7 +99,7 @@ fun LoginScreen(
                 Spacer(Modifier.height(16.dp))
                 OutlinedTextField(
                     value = password,
-                    onValueChange = { password = it; error = null },
+                    onValueChange = { password = it; localError = null; onClearError() },
                     label = { Text("Şifre") },
                     leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
                     singleLine = true,
@@ -115,15 +114,14 @@ fun LoginScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    // YENİ: Hata mesajı doğrudan TextField altında
-                    isError = error != null,
-                    supportingText = { if (error != null) Text(error!!) }
+                    isError = combinedError != null,
+                    supportingText = { if (combinedError != null) Text(combinedError!!) }
                 )
             }
 
             Spacer(Modifier.height(32.dp))
 
-            // --- YENİ: Butonlar Bölümü ---
+            // Butonlar
             Column(
                 modifier = Modifier
                     .alpha(alphaAnimButtons)
@@ -131,8 +129,10 @@ fun LoginScreen(
                 Button(
                     onClick = {
                         if (!isValid) {
-                            error = "E-posta ve şifre alanları doğru doldurulmalıdır."
+                            localError = "E-posta ve şifre alanları doğru doldurulmalıdır."
                         } else {
+                            localError = null
+                            onClearError()
                             onLogin(email.trim(), password)
                         }
                     },
@@ -144,9 +144,9 @@ fun LoginScreen(
                 }
             }
 
-            Spacer(Modifier.weight(1f)) // Boşlukları doldurarak alttaki bölümü aşağı iter
+            Spacer(Modifier.weight(1f))
 
-            // --- YENİ: Geliştirilmiş Kayıt Yönlendirmesi ---
+            // Kayıt yönlendirme
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
