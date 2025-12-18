@@ -1,14 +1,18 @@
 package com.example.kurankursapp.ui.navigation
 
-object NavRoutes {
-    const val Login = "login"
-    const val Register = "register"
-    const val Dashboard = "dashboard"
-    const val AddStudent = "add_student"
-    const val StudentList = "student_list"
-    const val StudentDetail = "student_detail/{studentId}"
-    const val StudentDetailArg = "studentId"
-    const val Attendance = "attendance"
-    const val AttendanceHistory = "attendance_history"
-    const val Statistics = "statistics"
+sealed class NavRoutes(val route: String) {
+    object Dashboard : NavRoutes("dashboard")
+    object AddStudent : NavRoutes("add_student")
+    object StudentList : NavRoutes("student_list")
+    object StudentDetail : NavRoutes("student_detail/{${Args.StudentId}}") {
+        fun createRoute(studentId: Long) = "student_detail/$studentId"
+    }
+    object Attendance : NavRoutes("attendance")
+    object AttendanceHistory : NavRoutes("attendance_history")
+    object Statistics : NavRoutes("statistics")
+    object Documents : NavRoutes("documents")
+
+    private object Args {
+        const val StudentId = "studentId"
+    }
 }

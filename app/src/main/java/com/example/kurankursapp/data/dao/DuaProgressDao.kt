@@ -17,4 +17,13 @@ interface DuaProgressDao {
 
     @Delete
     suspend fun delete(item: DuaProgress)
+
+    @Query("DELETE FROM dua_progress WHERE studentId = :studentId")
+    suspend fun deleteAllByStudent(studentId: Long)
+
+    @Query("SELECT COUNT(*) FROM dua_progress WHERE studentId = :studentId")
+    suspend fun countByStudent(studentId: Long): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<DuaProgress>)
 }

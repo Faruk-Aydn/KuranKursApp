@@ -167,9 +167,36 @@ private fun StudentStatsDetail(student: Student, trackerVm: TrackerViewModel) {
     val attendance by trackerVm.attendanceList(student.id).collectAsState(initial = emptyList())
 
     val learnedSet = remember(duas) { duas.filter { it.learned }.map { DuaCatalog.normalize(it.duaName) }.toSet() }
-    val duaLearned = DuaCatalog.DUAS.count { name -> DuaCatalog.normalize(name) in learnedSet }
-    val duaTotal = DuaCatalog.DUAS.size
-    val learnedDuaNames = remember(duas) { DuaCatalog.DUAS.filter { name -> DuaCatalog.normalize(name) in learnedSet } }
+
+    // Katalog duaları için öğrenilen sayısı
+    val catalogLearnedCount = remember(learnedSet) {
+        DuaCatalog.DUAS.count { name -> DuaCatalog.normalize(name) in learnedSet }
+    }
+
+    // Öğretmenin eklediği (katalogta olmayan) tüm dualar (isim bazında benzersiz)
+    val extraAllDistinct = remember(duas) {
+        duas
+            .filter { it.duaName !in DuaCatalog.DUAS }
+            .map { it.duaName }
+            .distinct()
+    }
+
+    // Ekstra dualar içinde öğrenilenler
+    val extraLearnedNames = remember(duas) {
+        duas
+            .filter { it.learned && it.duaName !in DuaCatalog.DUAS }
+            .map { it.duaName }
+            .distinct()
+    }
+
+    val duaLearned = catalogLearnedCount + extraLearnedNames.size
+    val duaTotal = DuaCatalog.DUAS.size + extraAllDistinct.size
+
+    // EKRAN: Katalog + ekstra (öğretmenin ekledikleri) learned isimleri listele
+    val learnedDuaNames = remember(duas) {
+        val catalogLearned = DuaCatalog.DUAS.filter { name -> DuaCatalog.normalize(name) in learnedSet }
+        catalogLearned + extraLearnedNames
+    }
     val juzCompleted = juz.count { it.completed }
     val lastPage = readings.maxOfOrNull { it.targetPages } ?: 0
     val attendancePresent = attendance.count { it.present }

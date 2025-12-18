@@ -3,7 +3,6 @@ package com.example.kurankursapp.data.repository
 import com.example.kurankursapp.data.dao.AttendanceDao
 import com.example.kurankursapp.data.entity.Attendance
 import kotlinx.coroutines.flow.Flow
-import com.example.kurankursapp.data.remote.FirestoreSyncService
 import java.util.Calendar
 
 class AttendanceRepository(private val dao: AttendanceDao) {
@@ -18,16 +17,13 @@ class AttendanceRepository(private val dao: AttendanceDao) {
         if (existing != null) {
             val updated = existing.copy(present = item.present, date = dayStart)
             dao.update(updated)
-            FirestoreSyncService.pushAttendance(updated)
         } else {
             val normalized = item.copy(date = dayStart)
-            val id = dao.insert(normalized)
-            FirestoreSyncService.pushAttendance(normalized.copy(id = id))
+            dao.insert(normalized)
         }
     }
     suspend fun update(item: Attendance) {
         dao.update(item)
-        FirestoreSyncService.pushAttendance(item)
     }
     suspend fun delete(item: Attendance) = dao.delete(item)
 }

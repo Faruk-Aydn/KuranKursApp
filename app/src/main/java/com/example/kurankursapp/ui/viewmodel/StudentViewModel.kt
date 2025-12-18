@@ -14,9 +14,9 @@ class StudentViewModel(app: Application, private val repo: StudentRepository) : 
     val students: StateFlow<List<Student>> = repo.getStudents()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    fun addStudent(name: String, clazz: String, contactInfo: String?, parentPhone: String, photoBase64: String? = null) {
+    fun addStudent(name: String, clazz: String, contactInfo: String?, parentPhone: String, photoBase64: String? = null, tcKimlikNo: String? = null) {
         viewModelScope.launch {
-            repo.add(Student(name = name, clazz = clazz, contactInfo = contactInfo, parentPhone = parentPhone, photoBase64 = photoBase64))
+            repo.add(Student(name = name, clazz = clazz, contactInfo = contactInfo, parentPhone = parentPhone, photoBase64 = photoBase64, tcKimlikNo = tcKimlikNo))
         }
     }
 

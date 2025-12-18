@@ -1,7 +1,6 @@
 package com.example.kurankursapp.ui.screens
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
@@ -17,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import com.example.kurankursapp.data.entity.Student
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.*
@@ -41,15 +41,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun AddStudentScreen(
     onBack: () -> Unit,
-    // DEĞİŞTİ: onSave fonksiyonunun imzası güncellendi.
-    onSave: suspend (
-        firstName: String,
-        lastName: String,
-        clazz: String,
-        guardianName: String,
-        guardianPhone: String,
-        photoBase64: String?
-    ) -> Boolean,
+    onSave: (Student) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     var firstName by remember { mutableStateOf("") }
@@ -57,6 +49,7 @@ fun AddStudentScreen(
     var clazz by remember { mutableStateOf("") }
     var guardianName by remember { mutableStateOf("") }
     var guardianPhone by remember { mutableStateOf("") }
+    var tcKimlik by remember { mutableStateOf("") }
 
     var firstNameError by remember { mutableStateOf<String?>(null) }
     var lastNameError by remember { mutableStateOf<String?>(null) }
@@ -99,7 +92,8 @@ fun AddStudentScreen(
         if (uri != null) {
             try {
                 context.contentResolver.openInputStream(uri)?.use { stream ->
-                    val bmp = BitmapFactory.decodeStream(stream)
+                    val bytes = stream.readBytes()
+                    val bmp = ImageUtils.decodeBitmapCorrectOrientation(bytes)
                     previewBitmap = bmp
                     photoBase64 = ImageUtils.bitmapToBase64(bmp)
                 }
@@ -163,7 +157,25 @@ fun AddStudentScreen(
             Column(modifier = Modifier.alpha(alphaAnim3).offset(y = offsetYAnim3)) {
                 OutlinedTextField(value = guardianName, onValueChange = { guardianName = it }, label = { Text("Veli Adı (opsiyonel)") }, leadingIcon = { Icon(Icons.Outlined.SupervisorAccount, contentDescription = null) }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next))
                 Spacer(Modifier.height(12.dp))
-                OutlinedTextField(value = guardianPhone, onValueChange = { guardianPhone = it }, label = { Text("Veli Telefonu (opsiyonel)") }, leadingIcon = { Icon(Icons.Outlined.Phone, contentDescription = null) }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done))
+                OutlinedTextField(
+                    value = guardianPhone,
+                    onValueChange = { guardianPhone = it.filter { ch -> ch.isDigit() }.take(11) },
+                    label = { Text("Veli Telefonu (opsiyonel)") },
+                    leadingIcon = { Icon(Icons.Outlined.Phone, contentDescription = null) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = tcKimlik,
+                    onValueChange = { tcKimlik = it.filter { ch -> ch.isDigit() }.take(11) },
+                    label = { Text("T.C. Kimlik No (opsiyonel)") },
+                    leadingIcon = { Icon(Icons.Outlined.AssignmentInd, contentDescription = null) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
+                )
             }
 
 
@@ -179,20 +191,17 @@ fun AddStudentScreen(
                         if (lastName.isBlank()) { lastNameError = "Soyad boş olamaz."; return@Button }
                         if (clazz.isBlank()) { clazzError = "Sınıf boş olamaz."; return@Button }
 
-                        // YENİ: Coroutine içinde kaydetme işlemini başlat
-                        coroutineScope.launch {
-                            isLoading = true // Yükleme durumunu başlat
-                            val success = onSave(firstName, lastName, clazz, guardianName, guardianPhone, photoBase64)
-                            isLoading = false // Yükleme durumunu bitir
-
-                            // YENİ: Sonuca göre Snackbar göster
-                            if (success) {
-                                snackbarHostState.showSnackbar("Öğrenci başarıyla eklendi.")
-                                onBack() // Başarılı ise geri dön
-                            } else {
-                                snackbarHostState.showSnackbar("Bir hata oluştu, lütfen tekrar deneyin.")
-                            }
-                        }
+                        // Öğrenci nesnesini oluştur ve kaydet
+                        val student = Student(
+                            name = "$firstName $lastName".trim(),
+                            clazz = clazz,
+                            contactInfo = guardianName.takeIf { it.isNotBlank() },
+                            parentPhone = guardianPhone.ifBlank { "" },
+                            photoBase64 = photoBase64,
+                            tcKimlikNo = tcKimlik.takeIf { it.isNotBlank() }
+                        )
+                        onSave(student)
+                        onBack() // İşlem tamamlandıktan sonra geri dön
                     },
                     enabled = isValid && !isLoading, // DEĞİŞTİ: Yükleme sırasında butonu pasif yap
                     modifier = Modifier

@@ -10,5 +10,6 @@ data class Student(
     val clazz: String, // sınıf bilgisi
     val contactInfo: String?,
     val parentPhone: String,
-    val photoBase64: String? = null
+    val photoBase64: String? = null,
+    val tcKimlikNo: String? = null
 )

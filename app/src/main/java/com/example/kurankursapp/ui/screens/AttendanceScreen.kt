@@ -28,6 +28,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import com.example.kurankursapp.data.entity.Student
 import com.example.kurankursapp.ui.viewmodel.TrackerViewModel
 import com.example.kurankursapp.util.ImageUtils
@@ -45,7 +47,6 @@ fun AttendanceScreen(
     onBack: () -> Unit,
     onHistoryClick: () -> Unit
 ) {
-    val context = LocalContext.current
     val selection = remember { mutableStateMapOf<Long, Boolean>() }
 
     LaunchedEffect(students) {
@@ -55,66 +56,10 @@ fun AttendanceScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val lifecycleOwner = LocalLifecycleOwner.current
 
-    // --- Business Logic Fonksiyonları (İdealde ViewModel'de olmalı) ---
-    val absentCount = students.size - selection.count { it.value }
-    // WhatsApp ile ilgili tüm fonksiyonlar (normalizePhone, openWhatsAppMessage, vs.) ve
-    // bulkQueue state yönetimi ideal olarak bir ViewModel'e taşınmalıdır.
-    // Bu örnekte UI modernizasyonu için Composable içinde bırakılmıştır.
-    // ... (Mevcut WhatsApp ve bildirim fonksiyonlarınız burada yer alıyor)
-    // ... (startSequentialBulk, openNextInBulk, normalizePhone, vb...)
-    // Not: Bu fonksiyonların içeriği değiştirilmedi, sadece çağrıldıkları yerler güncellendi.
-    fun normalizePhone(raw: String): String {
-        val digits = raw.filter { it.isDigit() }
-        val withoutCountry = when {
-            digits.startsWith("90") -> digits.removePrefix("90")
-            digits.startsWith("0") -> digits.removePrefix("0")
-            else -> digits
-        }
-        return if (withoutCountry.startsWith("5")) "90$withoutCountry" else "90$withoutCountry"
-    }
-
-    fun openWhatsAppMessage(phone: String, message: String) {
-        val encoded = try { URLEncoder.encode(message, "UTF-8") } catch (e: Exception) { message }
-        val url = "https://wa.me/$phone?text=$encoded"
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply { setPackage("com.whatsapp") }
-        try {
-            context.startActivity(intent)
-        } catch (e: ActivityNotFoundException) {
-            intent.setPackage(null)
-            try { context.startActivity(intent) } catch (_: Exception) {}
-        }
-    }
-
-    val bulkQueue = remember { mutableStateListOf<Student>() }
-    var bulkStarted by remember { mutableStateOf(false) }
-    val dateStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()) }
-
-    fun openNextInBulk() {
-        if (bulkQueue.isEmpty()) {
-            bulkStarted = false
-            scope.launch { snackbarHostState.showSnackbar("Toplu gönderim tamamlandı.") }
-            return
-        }
-        val s = bulkQueue.removeAt(0)
-        val phone = s.parentPhone.trim()
-        if (phone.isNotEmpty()) {
-            val normalized = normalizePhone(phone)
-            val msg = "Sayın ${s.contactInfo?.takeIf { it.isNotBlank() } ?: "Veli"}, öğrenciniz ${s.name} $dateStr tarihli derse katılmamıştır. Bilginize."
-            openWhatsAppMessage(normalized, msg)
-        }
-    }
-
-    DisposableEffect(bulkStarted) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME && bulkStarted && bulkQueue.isNotEmpty()) {
-                openNextInBulk()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val totalCount = students.size
+    val presentCount = selection.count { it.value }
+    val absentCount = totalCount - presentCount
 
 
     Scaffold(
@@ -187,27 +132,16 @@ fun AttendanceScreen(
                     }
                 }
 
-                // YENİ: İkincil eylem butonu
-                FilledTonalButton(
-                    onClick = {
-                        val absents = students.filter { selection[it.id] != true }
-                        if (absents.isEmpty()) {
-                            scope.launch { snackbarHostState.showSnackbar("Yoklama listesinde devamsız öğrenci bulunmuyor.") }
-                            return@FilledTonalButton
-                        }
-                        bulkQueue.clear()
-                        bulkQueue.addAll(absents)
-                        bulkStarted = true
-                        scope.launch { snackbarHostState.showSnackbar("Toplu gönderim başladı...") }
-                        openNextInBulk()
-                    },
+                // Alt özet satırı: gelecekte ek özelliklere uygun sade yapı
+                Text(
+                    text = "Toplam: $totalCount • Derste: $presentCount • Yok: $absentCount",
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    enabled = absentCount > 0
-                ) {
-                    Text("Velilere Bildir ($absentCount)")
-                }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(72.dp)) // FAB için boşluk
             }
         }
