@@ -1,11 +1,14 @@
 package com.example.kurankursapp.data
 
 import android.content.Context
+import android.util.Base64
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.example.kurankursapp.data.dao.*
 import com.example.kurankursapp.data.entity.*
+import com.example.kurankursapp.data.security.DbPassphraseProvider
+import net.sqlcipher.database.SupportFactory
 
 @Database(
     entities = [
@@ -41,13 +44,30 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "kuran_kurs_offline.db"
-                )
-                    .fallbackToDestructiveMigration()
-                    .build()
+                val appContext = context.applicationContext
+                val dbName = "kuran_kurs_offline.db"
+
+                val passphraseB64 = DbPassphraseProvider.getOrCreatePassphraseString(appContext)
+                val passphraseBytes = Base64.decode(passphraseB64, Base64.NO_WRAP)
+                val factory = SupportFactory(passphraseBytes)
+
+                fun buildDb(): AppDatabase {
+                    return Room.databaseBuilder(
+                        appContext,
+                        AppDatabase::class.java,
+                        dbName
+                    )
+                        .openHelperFactory(factory)
+                        .fallbackToDestructiveMigration()
+                        .build()
+                }
+
+                val instance = try {
+                    buildDb().also { it.openHelper.writableDatabase }
+                } catch (_: Throwable) {
+                    appContext.deleteDatabase(dbName)
+                    buildDb().also { it.openHelper.writableDatabase }
+                }
 
                 INSTANCE = instance
                 instance
