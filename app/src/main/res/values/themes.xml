@@ -2,4 +2,10 @@
 <resources>
 
     <style name="Theme.KuranKursApp" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.KuranKursApp.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/white</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/logo_high_res</item>
+        <item name="postSplashScreenTheme">@style/Theme.KuranKursApp</item>
+    </style>
 </resources>
